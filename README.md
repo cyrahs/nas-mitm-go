@@ -13,6 +13,7 @@ inside the Pod; every other connection is tunnelled untouched.
 | `suwayomi` | suwayomi | `manga2025.com`, `manga2026.com` | Replays each chapter read through a rotating residential exit (Decodo): free titles anonymously, paid titles with the token and paced under the account's 10-per-minute limit. A throttle (HTTP 200, code 210) is retried and never handed back. |
 | `flaresolverr` | rsshub | `javlibrary.com` | Gets Cloudflare clearance from FlareSolverr once, then serves later requests directly with that cookie and user agent through the same exit. |
 | `bilibili` | rsshub | `bilibili.com` | Replaces the Cookie header with the logged-in session fav holds, polled every 5 minutes. |
+| `aititle` | rsshub | `llm.s117.me` | Guards RSSHub's AI title translation: a title that is already Chinese is answered with itself and never reaches the model, and a translation that is not one line of title-like length is replaced with the original title. Summaries pass untouched. |
 
 The package comments in `internal/<handler>` carry the measurements behind
 each design.
@@ -21,7 +22,7 @@ each design.
 
 ```sh
 nas-mitm gen-ca --dir /certs        # init container: writes ca.crt (0644) and ca.key (0600)
-nas-mitm run --certs /certs --listen 127.0.0.1:8080 --intercept-ports 443,80 --handlers flaresolverr,bilibili
+nas-mitm run --certs /certs --listen 127.0.0.1:8080 --intercept-ports 443,80 --handlers flaresolverr,bilibili,aititle
 nas-mitm run --certs /certs --socks5 0.0.0.0:1080 --handlers suwayomi
 nas-mitm probe 127.0.0.1:1080       # readiness check (the image has no shell)
 nas-mitm fetch --proxy http://exit:80 -H 'User-Agent: x' https://site/   # one GET with the handlers' HTTP client
@@ -51,6 +52,8 @@ HTTP outbound sends it.
 | `SOLVER_EXIT_PROXY` | flaresolverr | direct |
 | `FAV_CREDENTIAL_URL`, `FAV_CREDENTIAL_TOKEN` | bilibili | required |
 | `BILI_EXIT_PROXY` | bilibili | direct |
+| `AI_TITLE_PROMPT` | aititle | required: RSSHub's `OPENAI_PROMPT_TITLE`, exactly |
+| `AI_TITLE_HOSTS` | aititle | `llm.s117.me` |
 
 ## Image
 

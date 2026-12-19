@@ -31,6 +31,9 @@ type State struct {
 	// Retried marks a request a handler has already answered a second time,
 	// so a refusal of the retry is not retried again.
 	Retried bool
+	// Value is the handler's own note from its request hook to its response
+	// hook, such as what it sent upstream.
+	Value any
 }
 
 // StateOf returns the request's state, or a fresh one when there is none.

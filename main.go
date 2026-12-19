@@ -2,7 +2,7 @@
 // Suwayomi in the home cluster, replacing mitmproxy and its Python addons.
 //
 //	nas-mitm gen-ca --dir /certs
-//	nas-mitm run --certs /certs --listen 127.0.0.1:8080 --intercept-ports 443,80 --handlers flaresolverr,bilibili
+//	nas-mitm run --certs /certs --listen 127.0.0.1:8080 --intercept-ports 443,80 --handlers flaresolverr,bilibili,aititle
 //	nas-mitm run --certs /certs --socks5 0.0.0.0:1080 --handlers suwayomi
 //	nas-mitm probe 127.0.0.1:1080
 //	nas-mitm fetch --proxy http://exit:80 -H 'User-Agent: x' https://example.com/
@@ -23,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/cyrahs/nas-mitm-go/internal/aititle"
 	"github.com/cyrahs/nas-mitm-go/internal/bilibili"
 	"github.com/cyrahs/nas-mitm-go/internal/ca"
 	"github.com/cyrahs/nas-mitm-go/internal/flaresolverr"
@@ -150,7 +151,7 @@ func run(args []string) error {
 	certs := fs.String("certs", "/certs", "directory holding ca.crt and ca.key")
 	listen := fs.String("listen", "", "HTTP proxy address (default: loopback, random port, when --socks5 is set)")
 	socks := fs.String("socks5", "", "SOCKS5 listen address (optional)")
-	handlerNames := fs.String("handlers", "", "comma-separated: suwayomi, flaresolverr, bilibili")
+	handlerNames := fs.String("handlers", "", "comma-separated: suwayomi, flaresolverr, bilibili, aititle")
 	ports := fs.String("intercept-ports", "443", "comma-separated CONNECT ports of a claimed host to intercept")
 	logLevel := fs.String("log-level", "info", "debug, info, warn or error")
 	_ = fs.Parse(args)
@@ -181,6 +182,12 @@ func run(args []string) error {
 			handlers = append(handlers, h)
 		case "bilibili":
 			h, err := bilibili.New(bilibili.ConfigFromEnv(), logger)
+			if err != nil {
+				return err
+			}
+			handlers = append(handlers, h)
+		case "aititle":
+			h, err := aititle.New(aititle.ConfigFromEnv(), logger)
 			if err != nil {
 				return err
 			}
